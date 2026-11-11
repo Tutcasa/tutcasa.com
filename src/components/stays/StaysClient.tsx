@@ -143,11 +143,6 @@ function StayCasa({ p, dates }: { p: StayCard; dates: { ci: string; co: string }
               style={{ objectFit: "cover" }}
               priority={false}
             />
-            {/* preload neighbours so arrows feel instant */}
-            <div style={{ display: "none" }} aria-hidden>
-              <Image src={p.photos[(idx + 1) % n]} alt="" width={16} height={12} sizes="380px" />
-              <Image src={p.photos[(idx - 1 + n) % n]} alt="" width={16} height={12} sizes="380px" />
-            </div>
           </>
         )}
         <span

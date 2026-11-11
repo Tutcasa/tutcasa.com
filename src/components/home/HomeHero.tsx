@@ -26,7 +26,7 @@ export type HeroHome = {
 
 type GuestKey = "a" | "c" | "b";
 
-const VIDEO = "https://vlcbibnvhanzdklvzpdy.supabase.co/storage/v1/object/public/listing-photos/site/familia.mp4";
+const VIDEO = "https://vlcbibnvhanzdklvzpdy.supabase.co/storage/v1/object/public/listing-photos/site/familia-small.mp4";
 
 /** After picking a start date, suggest the next night so the check-out
     calendar opens on the right month (guest adjusts freely). */
