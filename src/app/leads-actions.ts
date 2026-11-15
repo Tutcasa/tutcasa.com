@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { overLimit } from "@/lib/rate-limit";
+import { looksLikeBot } from "@/lib/bot-check";
 
 import { createLead } from "@/modules/leads";
 
@@ -40,8 +41,10 @@ export async function submitListPropertyLead(input: {
 export async function submitReferralLead(input: {
   name: string; email: string; phone?: string;
   friendName: string; friendEmail: string; friendPhone?: string;
+  hp?: string; ms?: number;
 }): Promise<{ ok: boolean }> {
   if (!input.name?.trim() || !input.friendEmail?.trim()) return { ok: false };
+  if (looksLikeBot(input.hp, input.ms)) return { ok: true }; // bots: no lead, no emails
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (overLimit(`refer:${ip}`, 5, 10 * 60 * 1000)) return { ok: false };
   const lead = await createLead({

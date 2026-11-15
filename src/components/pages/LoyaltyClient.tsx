@@ -2,7 +2,8 @@
 
 /** Loyalty page body ported 1:1 from the demo's Loyalty.html. */
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { BotTrap } from "@/components/BotTrap";
 import { BackBar } from "@/components/site/BackBar";
 import { submitReferralLead } from "@/app/leads-actions";
 import { createReferralAction } from "@/app/growth-actions";
@@ -62,6 +63,7 @@ function InviteLink() {
             $200 for you every time one of them books.
           </div>
           <form action={action}>
+            <BotTrap />
             <div className="loy-col">
               <div>
                 <div className="lf"><label>Your name *</label><input name="name" required /></div>
@@ -91,6 +93,10 @@ export function LoyaltyClient({ content: c }: { content: LoyaltyContent }) {
   const leRef = useRef<HTMLInputElement>(null);
   const fnRef = useRef<HTMLInputElement>(null);
   const feRef = useRef<HTMLInputElement>(null);
+  // invisible spam check (same idea as <BotTrap/>; this form has no <form>)
+  const hpRef = useRef<HTMLInputElement>(null);
+  const openedAt = useRef(0);
+  useEffect(() => { openedAt.current = Date.now(); }, []);
   const [lp, setLp] = useState("");
   const [fp, setFp] = useState("");
 
@@ -106,6 +112,7 @@ export function LoyaltyClient({ content: c }: { content: LoyaltyContent }) {
     void submitReferralLead({
       name: lnRef.current?.value ?? "", email: leRef.current?.value ?? "", phone: lp,
       friendName: fnRef.current?.value ?? "", friendEmail: feRef.current?.value ?? "", friendPhone: fp,
+      hp: hpRef.current?.value ?? "", ms: openedAt.current ? Date.now() - openedAt.current : 0,
     });
   }
 
@@ -144,6 +151,8 @@ export function LoyaltyClient({ content: c }: { content: LoyaltyContent }) {
               <div className="lf"><label>Friend&rsquo;s name *</label><input ref={fnRef} /></div>
               <div className="lf"><label>Friend&rsquo;s email *</label><input ref={feRef} type="email" /></div>
               <div className="lf"><label>Friend&rsquo;s phone</label><input type="tel" value={fp} onChange={(e) => setFp(e.target.value)} /></div>
+              <input ref={hpRef} name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue=""
+                style={{ position: "absolute", left: "-10000px", width: 1, height: 1, opacity: 0 }} />
             </div>
           </div>
           <button className="btn-rosa" style={{ width: "100%", marginTop: 8 }} onClick={submit}>Start sharing the love now &rarr;</button>

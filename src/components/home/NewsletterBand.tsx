@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { subscribeNewsletterAction } from "@/app/growth-actions";
+import { BotTrap } from "@/components/BotTrap";
 
 const fieldStyle: React.CSSProperties = {
   borderRadius: 999,
@@ -50,6 +51,7 @@ export function NewsletterBand() {
               flexWrap: "wrap", maxWidth: 480, margin: "0 auto",
             }}
           >
+            <BotTrap />
             <input type="email" name="email" required placeholder="you@email.com"
               style={{ ...fieldStyle, flex: "1 1 220px" }} />
             <input type="tel" name="phone" required placeholder="+52 984 123 4567"
