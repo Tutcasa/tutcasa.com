@@ -1,6 +1,6 @@
 import type { Listing, ListingFilter } from "./types";
 import { MOCK_LISTINGS, UNLISTED_SLUGS } from "./mock-data";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { SupabaseListingsRepo } from "./supabase-repo";
 
 /**
@@ -46,6 +46,9 @@ class MockListingsRepo implements ListingsRepo {
  * Consumers never know the difference.
  */
 export function getListingsRepo(): ListingsRepo {
-  const sb = getSupabase();
+  // service role, not the public key: listings rows also hold private notes,
+  // addresses and owner emails, so the public key has no access (0065). The
+  // repo selects only guest-safe columns and filters on status itself.
+  const sb = getSupabaseAdmin();
   return sb ? new SupabaseListingsRepo(sb) : new MockListingsRepo();
 }
