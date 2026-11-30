@@ -185,11 +185,14 @@ export async function syncIcalFeeds(listingId?: string): Promise<IcalSyncResult>
       }
       imported += events.length;
 
-      // events that vanished from the feed free their dates
+      // events that vanished from the feed free their dates — but only while
+      // they're still ahead: Airbnb drops a stay from its feed once it has
+      // ended, and deleting those made past channel stays show as open days
       const gone = await db.query(
         `delete from availability_blocks
           where listing_id=$1 and reason='ical'
             and external_ref like $2 and not (external_ref = any($3))
+            and upper(span) > current_date
           returning id`,
         [feed.listing_id, `${feed.id}:%`, refs.length ? refs : ["-"]],
       );
