@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import type { BookingStatus } from "@/modules/bookings";
 import { requireAdmin } from "@/lib/admin-auth";
 import { paymentSchedule } from "@/modules/pricing/engine";
+import { overrideBreakdown } from "@/modules/bookings/override";
 
 /** The home's deposit split for a booking made/edited in admin — same rule
     as the website (deposit % now, balance N days before check-in). */
@@ -225,13 +226,9 @@ export async function createManualBookingAction(
     const t = Number(totalRaw);
     if (!Number.isFinite(t) || t < 0) return { ok: false, message: "The total must be a number (or blank to auto-price)." };
     totalCents = Math.round(t * 100);
-    // an overridden total gets an HONEST breakdown (one line that sums to
-    // the total) — never the auto-quote's lines next to a different total
-    breakdown = {
-      nights: quoted.ok ? quoted.quote.nights : undefined,
-      accommodationCents: totalCents,
-      adminOverride: true,
-    };
+    // an overridden total gets an HONEST breakdown that sums to the total
+    // (accommodation + tax inside it) — never the auto-quote's lines
+    breakdown = await overrideBreakdown(listingId, totalCents, checkIn, checkOut);
   } else if (quoted.ok) {
     const q = quoted.quote;
     totalCents = q.totalCents + q.securityDepositCents;
@@ -308,22 +305,30 @@ export async function updateBookingAction(
   if (totalUSD < 0) return { ok: false, message: "Total can't be negative." };
 
   try {
+    // a changed total replaces the stored line items with accommodation +
+    // tax that sum to what the admin typed (the total includes tax)
+    const newTotal = Math.round(totalUSD * 100);
+    const before = (await getDb().query<{ total_cents: number }>(
+      "select total_cents from bookings where id=$1", [id])).rows[0];
+    const override = before && before.total_cents !== newTotal
+      ? JSON.stringify(await overrideBreakdown(listingId, newTotal, checkIn, checkOut))
+      : null;
     await getDb().query(
       `update bookings set
          listing_id=$2, guest_name=$3, guest_email=$4, guest_phone=$5,
          stay=daterange($6::date, $7::date, '[)'), guests=$8,
-         -- a changed total replaces the stored line items with one honest
-         -- line, so the invoice always sums to what the admin typed
-         price_breakdown = case when total_cents <> $9 then
-           jsonb_build_object('nights', price_breakdown->'nights',
-                              'accommodationCents', $9::bigint,
-                              'adminOverride', true)
-           else price_breakdown end,
+         -- new price lines, keeping the commission and old-website markers
+         price_breakdown = coalesce($10::jsonb || jsonb_strip_nulls(jsonb_build_object(
+             'thirdPartyCommissionCents', price_breakdown->'thirdPartyCommissionCents',
+             'thirdPartyCommissionPct',   price_breakdown->'thirdPartyCommissionPct',
+             'legacy', price_breakdown->'legacy',
+             'legacyBookingNo', price_breakdown->'legacyBookingNo',
+             'legacyStatus', price_breakdown->'legacyStatus')), price_breakdown),
          total_cents=$9
        where id=$1`,
       [id, listingId, guestName, guestEmail,
        String(formData.get("guestPhone") ?? "").trim() || null,
-       checkIn, checkOut, guests, Math.round(totalUSD * 100)],
+       checkIn, checkOut, guests, newTotal, override],
     );
     // keep the deposit split in step with the edited total / dates (booking
     // time stays the original one); imported old-site bookings keep theirs
